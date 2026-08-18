@@ -11,10 +11,30 @@ export const apiClient = axios.create({
 });
 
 export const AgentService = {
-  list: async () => (await apiClient.get<AgentManifest[]>('/agents')).data,
-  get: async (id: string) => (await apiClient.get<AgentManifest>(`/agents/${id}`)).data,
-  register: async (agent: AgentManifest) => (await apiClient.post<AgentManifest>('/agents/register', agent)).data,
-  lint: async (agent: AgentManifest) => (await apiClient.post<LinterReport>('/linter/audit', agent)).data,
+  list: async (): Promise<AgentManifest[]> => {
+    const res = await apiClient.get<AgentManifest[]>('/agents');
+    return res.data;
+  },
+  get: async (id: string): Promise<AgentManifest> => {
+    const res = await apiClient.get<AgentManifest>(`/agents/${id}`);
+    return res.data;
+  },
+  register: async (agent: Partial<AgentManifest>): Promise<AgentManifest> => {
+    const res = await apiClient.post<AgentManifest>('/agents/register', agent);
+    return res.data;
+  },
+  delete: async (id: string): Promise<{ status: string; id: string; name: string }> => {
+    const res = await apiClient.delete(`/agents/${id}`);
+    return res.data;
+  },
+  seedDemoAgents: async (): Promise<AgentManifest[]> => {
+    const res = await apiClient.post<AgentManifest[]>('/agents/seed');
+    return res.data;
+  },
+  lint: async (agent: AgentManifest): Promise<LinterReport> => {
+    const res = await apiClient.post<LinterReport>('/linter/audit', agent);
+    return res.data;
+  },
 };
 
 export const EvaluationService = {
