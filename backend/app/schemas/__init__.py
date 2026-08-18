@@ -6,6 +6,12 @@ from app.schemas.agent_schema import (
     RiskLevelType,
     auto_detect_capabilities,
 )
+from app.schemas.linter_schema import (
+    LinterFindingSchema,
+    LinterReportSchema,
+    CapabilityMappingSchema,
+    RiskTierType,
+)
 
 __all__ = [
     "ToolDefinitionSchema",
@@ -14,4 +20,8 @@ __all__ = [
     "CapabilityType",
     "RiskLevelType",
     "auto_detect_capabilities",
+    "LinterFindingSchema",
+    "LinterReportSchema",
+    "CapabilityMappingSchema",
+    "RiskTierType",
 ]

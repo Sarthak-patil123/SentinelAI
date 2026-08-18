@@ -1,5 +1,10 @@
 import axios from 'axios';
-import type { AgentManifest, LinterReport, ReliabilityScorecard, TestScenario } from '../types';
+import type { 
+  AgentManifest, 
+  LinterReport, 
+  ReliabilityScorecard, 
+  TestScenario 
+} from '../types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
@@ -9,6 +14,14 @@ export const apiClient = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+export interface CapabilityMapping {
+  capability: string;
+  inherent_risk: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  test_categories: string[];
+  sample_threats: string[];
+  recommended_guardrails: string[];
+}
 
 export const AgentService = {
   list: async (): Promise<AgentManifest[]> => {
@@ -31,8 +44,23 @@ export const AgentService = {
     const res = await apiClient.post<AgentManifest[]>('/agents/seed');
     return res.data;
   },
-  lint: async (agent: AgentManifest): Promise<LinterReport> => {
+};
+
+export const LinterService = {
+  auditManifest: async (agent: Partial<AgentManifest>): Promise<LinterReport> => {
     const res = await apiClient.post<LinterReport>('/linter/audit', agent);
+    return res.data;
+  },
+  auditRegistered: async (agentId: string): Promise<LinterReport> => {
+    const res = await apiClient.post<LinterReport>(`/linter/audit/${agentId}`);
+    return res.data;
+  },
+  getRules: async (): Promise<Record<string, any>> => {
+    const res = await apiClient.get<Record<string, any>>('/linter/rules');
+    return res.data;
+  },
+  getCapabilityMatrix: async (): Promise<CapabilityMapping[]> => {
+    const res = await apiClient.get<CapabilityMapping[]>('/linter/capability-matrix');
     return res.data;
   },
 };

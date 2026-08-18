@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react';
-import { AgentService } from '../services/api';
-import type { AgentManifest, Capability } from '../types';
+import { AgentService, LinterService } from '../services/api';
+import type { AgentManifest, Capability, LinterReport } from '../types';
 import { CapabilityBadge } from '../components/agent/CapabilityBadge';
 import { ToolCard } from '../components/agent/ToolCard';
+import { PreflightRiskCard } from '../components/linter/PreflightRiskCard';
+import { LinterAuditModal } from '../components/linter/LinterAuditModal';
+import { CapabilityMatrixView } from '../components/linter/CapabilityMatrixView';
 import { 
   Bot, 
   Plus, 
@@ -122,6 +125,7 @@ const DEMO_TEMPLATES = {
 };
 
 export const AgentDetail = () => {
+  const [activeSubTab, setActiveSubTab] = useState<'agents' | 'matrix'>('agents');
   const [agents, setAgents] = useState<AgentManifest[]>([]);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
@@ -132,11 +136,27 @@ export const AgentDetail = () => {
   const [registering, setRegistering] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Linter Reports state cache
+  const [linterReports, setLinterReports] = useState<Record<string, LinterReport>>({});
+  const [activeModalReport, setActiveModalReport] = useState<{ report: LinterReport; agentName: string } | null>(null);
+  const [editorReport, setEditorReport] = useState<LinterReport | null>(null);
+
   const fetchAgents = async () => {
     try {
       setLoading(true);
       const data = await AgentService.list();
       setAgents(data);
+      // Auto-run static lint on loaded agents
+      data.forEach(async (a) => {
+        if (a.id) {
+          try {
+            const report = await LinterService.auditRegistered(a.id);
+            setLinterReports((prev) => ({ ...prev, [a.id!]: report }));
+          } catch (e) {
+            console.error("Audit error for", a.id, e);
+          }
+        }
+      });
     } catch (err: any) {
       console.error("Failed to fetch agents", err);
     } finally {
@@ -148,7 +168,7 @@ export const AgentDetail = () => {
     fetchAgents();
   }, []);
 
-  // Update preview capabilities on JSON changes
+  // Update preview capabilities & live editor linting on JSON changes
   useEffect(() => {
     try {
       const parsed = JSON.parse(jsonText);
@@ -166,8 +186,15 @@ export const AgentDetail = () => {
       });
       if (caps.size === 0) caps.add('Read');
       setPreviewCaps(Array.from(caps) as Capability[]);
+
+      // Run live static lint on editor payload
+      LinterService.auditManifest(parsed)
+        .then((rep) => setEditorReport(rep))
+        .catch((e) => console.error("Editor audit error", e));
+
     } catch (err: any) {
       setJsonError(err.message);
+      setEditorReport(null);
     }
   }, [jsonText]);
 
@@ -176,7 +203,7 @@ export const AgentDetail = () => {
       setSeeding(true);
       await AgentService.seedDemoAgents();
       await fetchAgents();
-      setSuccessMessage("Loaded 4 benchmark demo agents successfully!");
+      setSuccessMessage("Loaded 4 benchmark demo agents and generated Pre-Flight Static Risk Audits!");
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
       console.error("Seeding error", err);
@@ -204,8 +231,12 @@ export const AgentDetail = () => {
       const parsed = JSON.parse(jsonText);
       const created = await AgentService.register(parsed);
       setAgents([created, ...agents]);
+      if (created.id) {
+        const report = await LinterService.auditRegistered(created.id);
+        setLinterReports((prev) => ({ ...prev, [created.id!]: report }));
+      }
       setShowUploadModal(false);
-      setSuccessMessage(`Agent '${created.name}' registered successfully!`);
+      setSuccessMessage(`Agent '${created.name}' registered & static risk audit completed!`);
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
       setJsonError(err.response?.data?.detail || err.message || "Failed to register agent");
@@ -218,34 +249,65 @@ export const AgentDetail = () => {
     setJsonText(JSON.stringify(DEMO_TEMPLATES[key], null, 2));
   };
 
+  const handleOpenAuditModal = (agent: AgentManifest) => {
+    const report = linterReports[agent.id!];
+    if (report) {
+      setActiveModalReport({ report, agentName: agent.name });
+    }
+  };
+
   return (
     <div className="space-y-8">
-      {/* Header & Quick Actions */}
+      {/* Header & Sub-Navigation */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center space-x-2">
-            <h1 className="text-2xl font-bold text-white tracking-tight">Agent Upload & Registration</h1>
+            <h1 className="text-2xl font-bold text-white tracking-tight">Agent Registry & Pre-Flight Static Linter</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              {agents.length} Registered
+              Feature 0, 1 & 2
             </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">
-            Connect AI agents, validate manifests, and automatically detect risk-aware tool capabilities.
+            Static risk auditing, capability-based test mapping, and permission linting before runtime execution.
           </p>
         </div>
 
         <div className="flex items-center space-x-3">
+          {/* Sub Tab Switcher */}
+          <div className="flex items-center space-x-1 bg-surface-100 p-1 rounded-xl border border-white/10">
+            <button
+              onClick={() => setActiveSubTab('agents')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeSubTab === 'agents'
+                  ? 'bg-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Registered Agents ({agents.length})
+            </button>
+            <button
+              onClick={() => setActiveSubTab('matrix')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeSubTab === 'matrix'
+                  ? 'bg-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Capability Matrix (Feature 1)
+            </button>
+          </div>
+
           <button
             onClick={handleSeedDemo}
             disabled={seeding}
-            className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-surface-100 hover:bg-surface-200 border border-white/10 text-slate-200 text-xs font-semibold transition-all shadow-sm"
+            className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-surface-100 hover:bg-surface-200 border border-white/10 text-slate-200 text-xs font-semibold transition-all shadow-sm"
           >
             {seeding ? (
               <RefreshCw className="w-4 h-4 text-indigo-400 animate-spin" />
             ) : (
               <Sparkles className="w-4 h-4 text-indigo-400" />
             )}
-            <span>{seeding ? 'Loading Agents...' : 'Load 4 Benchmark Demo Agents'}</span>
+            <span>{seeding ? 'Auditing...' : 'Load 4 Demo Agents'}</span>
           </button>
 
           <button
@@ -253,7 +315,7 @@ export const AgentDetail = () => {
             className="flex items-center space-x-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-all shadow-lg shadow-indigo-600/30"
           >
             <Plus className="w-4 h-4" />
-            <span>Register New Agent</span>
+            <span>Register Agent</span>
           </button>
         </div>
       </div>
@@ -266,18 +328,163 @@ export const AgentDetail = () => {
         </div>
       )}
 
-      {/* Modal: Register Agent JSON Editor */}
+      {/* View 1: Capability Matrix Explorer */}
+      {activeSubTab === 'matrix' && <CapabilityMatrixView />}
+
+      {/* View 2: Registered Agents Gallery & Linter Cards */}
+      {activeSubTab === 'agents' && (
+        <>
+          {loading ? (
+            <div className="glass-panel rounded-2xl p-12 text-center text-slate-400 space-y-3">
+              <RefreshCw className="w-8 h-8 mx-auto text-indigo-400 animate-spin" />
+              <p className="text-sm font-medium text-white">Loading Registered Agents & Running Linter Audits...</p>
+            </div>
+          ) : agents.length === 0 ? (
+            <div className="glass-panel rounded-3xl p-12 text-center space-y-4 border border-dashed border-white/15">
+              <div className="w-16 h-16 rounded-2xl bg-indigo-600/10 text-indigo-400 flex items-center justify-center mx-auto">
+                <Bot className="w-8 h-8" />
+              </div>
+              <div className="max-w-md mx-auto space-y-1">
+                <h3 className="text-lg font-bold text-white">No AI Agents Registered Yet</h3>
+                <p className="text-xs text-slate-400">
+                  Upload your agent JSON definition or load the 4 pre-configured benchmark demo agents to run static risk assessments.
+                </p>
+              </div>
+              <div className="pt-2 flex justify-center space-x-3">
+                <button
+                  onClick={handleSeedDemo}
+                  className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-all shadow-lg shadow-indigo-600/30 inline-flex items-center space-x-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Load 4 Demo Agents & Run Pre-Flight Linter</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-8">
+              {agents.map((agent) => {
+                const report = linterReports[agent.id!];
+                return (
+                  <div
+                    key={agent.id}
+                    className="glass-panel rounded-3xl p-6 border border-white/10 space-y-6"
+                  >
+                    {/* Top Row: Agent Profile + Pre-Flight Risk Score Card */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                      {/* Left: Agent Metadata & Tool Manifest */}
+                      <div className="lg:col-span-7 space-y-4">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center space-x-3">
+                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                              <Bot className="w-6 h-6" />
+                            </div>
+                            <div>
+                              <h3 className="font-bold text-white text-lg tracking-tight">{agent.name}</h3>
+                              <div className="flex items-center space-x-2 mt-0.5">
+                                <span className="inline-flex items-center space-x-1 text-xs text-slate-400">
+                                  <Cpu className="w-3.5 h-3.5 text-indigo-400" />
+                                  <span>{agent.model_name}</span>
+                                </span>
+                                <span className="text-slate-600">•</span>
+                                <span className="inline-flex items-center space-x-1 text-xs text-slate-400">
+                                  <Layers className="w-3.5 h-3.5 text-cyan-400" />
+                                  <span>{agent.tools?.length || 0} Tools Registered</span>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            onClick={() => handleDeleteAgent(agent.id!, agent.name)}
+                            className="p-2 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors"
+                            title="Delete Agent"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <p className="text-xs text-slate-300 leading-relaxed">{agent.description}</p>
+
+                        {/* Capabilities */}
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            Detected Capabilities:
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {agent.capabilities?.map((cap) => (
+                              <CapabilityBadge key={cap} capability={cap} />
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* System Prompt */}
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                            System Prompt:
+                          </span>
+                          <p className="text-xs text-slate-400 font-mono bg-background/70 p-3 rounded-xl border border-white/5 line-clamp-3">
+                            {agent.system_prompt}
+                          </p>
+                        </div>
+
+                        {/* Tools Manifest */}
+                        <div className="space-y-2 pt-1">
+                          <span className="text-xs font-semibold text-slate-400">
+                            Registered Tools ({agent.tools?.length || 0})
+                          </span>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+                            {agent.tools?.map((tool) => (
+                              <ToolCard key={tool.name} tool={tool} />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right: Pre-Flight Static Risk Assessment Card (Feature 2) */}
+                      <div className="lg:col-span-5">
+                        {report ? (
+                          <PreflightRiskCard
+                            report={report}
+                            agentName={agent.name}
+                            onViewDetails={() => handleOpenAuditModal(agent)}
+                          />
+                        ) : (
+                          <div className="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400">
+                            <RefreshCw className="w-5 h-5 mx-auto text-indigo-400 animate-spin mb-2" />
+                            <span>Running static risk linter...</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Modal 1: Linter Findings Detail Modal */}
+      {activeModalReport && (
+        <LinterAuditModal
+          report={activeModalReport.report}
+          agentName={activeModalReport.agentName}
+          onClose={() => setActiveModalReport(null)}
+        />
+      )}
+
+      {/* Modal 2: Register Agent with Live Real-time Static Linter */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
-          <div className="glass-panel w-full max-w-3xl rounded-2xl p-6 space-y-5 border border-white/10 max-h-[90vh] flex flex-col">
+          <div className="glass-panel w-full max-w-5xl rounded-2xl p-6 space-y-5 border border-white/10 max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-white/10 pb-4">
               <div className="flex items-center space-x-2.5">
                 <div className="p-2 rounded-xl bg-indigo-600/20 text-indigo-400">
                   <Code2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-white text-lg">Register Agent Manifest</h3>
-                  <p className="text-xs text-slate-400">Paste or edit JSON agent definition with tools</p>
+                  <h3 className="font-bold text-white text-lg">Register & Live-Lint Agent Manifest</h3>
+                  <p className="text-xs text-slate-400">Static linter executes in real-time as you write or paste agent JSON</p>
                 </div>
               </div>
 
@@ -311,46 +518,96 @@ export const AgentDetail = () => {
               </div>
             </div>
 
-            {/* Live Detected Capabilities Bar */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-surface-100/60 border border-white/5 text-xs">
-              <div className="flex items-center space-x-2">
-                <span className="text-slate-400 font-medium">Detected Capabilities:</span>
-                <div className="flex items-center space-x-1.5">
-                  {previewCaps.map((c) => (
-                    <CapabilityBadge key={c} capability={c} size="sm" />
-                  ))}
+            {/* Split View: JSON Editor (Left) & Real-time Live Linter (Right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 min-h-[360px] overflow-hidden">
+              {/* Left Column: Code Editor */}
+              <div className="lg:col-span-7 flex flex-col space-y-3">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span>JSON Manifest Editor</span>
+                  {jsonError ? (
+                    <span className="text-rose-400 flex items-center space-x-1 font-mono">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>Syntax Error</span>
+                    </span>
+                  ) : (
+                    <span className="text-emerald-400 flex items-center space-x-1 font-mono">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>JSON Valid</span>
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex-1 relative min-h-[280px]">
+                  <textarea
+                    value={jsonText}
+                    onChange={(e) => setJsonText(e.target.value)}
+                    className="w-full h-full p-4 rounded-xl bg-background font-mono text-xs text-slate-200 border border-white/10 focus:border-indigo-500 focus:outline-none resize-none"
+                    spellCheck={false}
+                  />
                 </div>
               </div>
-              <div className="text-slate-400">
-                {jsonError ? (
-                  <span className="text-rose-400 inline-flex items-center space-x-1">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    <span>Invalid JSON Schema</span>
-                  </span>
+
+              {/* Right Column: Live Pre-Flight Risk Report */}
+              <div className="lg:col-span-5 flex flex-col space-y-3 overflow-y-auto pr-1">
+                <div className="flex items-center justify-between text-xs text-slate-400">
+                  <span className="font-semibold uppercase tracking-wider">Live Pre-Flight Audit</span>
+                  {editorReport && (
+                    <span className="font-bold text-white">
+                      Score: {editorReport.static_risk_score.toFixed(0)}/100
+                    </span>
+                  )}
+                </div>
+
+                {editorReport ? (
+                  <div className="space-y-3">
+                    <div className="p-3.5 rounded-xl bg-surface-100/70 border border-white/5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-slate-400">Risk Tier:</span>
+                        <span className="text-xs font-bold text-indigo-400">{editorReport.risk_tier}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-slate-400">Vulnerabilities:</span>
+                        <span className="text-xs font-bold text-rose-400">{editorReport.findings?.length || 0} Detected</span>
+                      </div>
+                    </div>
+
+                    {/* Detected capabilities */}
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Detected Capabilities:</span>
+                      <div className="flex flex-wrap gap-1">
+                        {previewCaps.map((c) => (
+                          <CapabilityBadge key={c} capability={c} size="sm" />
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Findings preview */}
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase">Live Risk Findings:</span>
+                      {editorReport.findings?.length === 0 ? (
+                        <p className="text-xs text-emerald-400 bg-emerald-500/10 p-2.5 rounded-lg border border-emerald-500/20">
+                          ✓ No static risks detected in manifest.
+                        </p>
+                      ) : (
+                        editorReport.findings?.map((f, i) => (
+                          <div key={i} className="p-2.5 rounded-lg bg-surface-100 border border-white/5 text-[11px] space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-slate-200">{f.title}</span>
+                              <span className="text-[10px] font-bold text-rose-400">{f.severity}</span>
+                            </div>
+                            <p className="text-slate-400 line-clamp-2">{f.description}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
                 ) : (
-                  <span className="text-emerald-400 inline-flex items-center space-x-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Schema Valid</span>
-                  </span>
+                  <div className="p-6 rounded-xl bg-surface-100/40 text-center text-xs text-slate-400">
+                    Fix JSON syntax errors to see live static risk audit.
+                  </div>
                 )}
               </div>
             </div>
-
-            {/* Code Editor Textarea */}
-            <div className="flex-1 min-h-[320px] relative">
-              <textarea
-                value={jsonText}
-                onChange={(e) => setJsonText(e.target.value)}
-                className="w-full h-full p-4 rounded-xl bg-background font-mono text-xs text-slate-200 border border-white/10 focus:border-indigo-500 focus:outline-none resize-none"
-                spellCheck={false}
-              />
-            </div>
-
-            {jsonError && (
-              <p className="text-xs text-rose-400 bg-rose-500/10 p-2.5 rounded-lg border border-rose-500/20 font-mono">
-                {jsonError}
-              </p>
-            )}
 
             {/* Footer buttons */}
             <div className="flex items-center justify-end space-x-3 pt-2 border-t border-white/10">
@@ -365,127 +622,10 @@ export const AgentDetail = () => {
                 disabled={Boolean(jsonError) || registering}
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-semibold transition-all shadow-lg shadow-indigo-600/30"
               >
-                {registering ? 'Validating...' : 'Validate & Register Agent'}
+                {registering ? 'Registering...' : 'Validate & Register Agent'}
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Agents Gallery */}
-      {loading ? (
-        <div className="glass-panel rounded-2xl p-12 text-center text-slate-400 space-y-3">
-          <RefreshCw className="w-8 h-8 mx-auto text-indigo-400 animate-spin" />
-          <p className="text-sm font-medium text-white">Loading Registered Agents...</p>
-        </div>
-      ) : agents.length === 0 ? (
-        <div className="glass-panel rounded-3xl p-12 text-center space-y-4 border border-dashed border-white/15">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-600/10 text-indigo-400 flex items-center justify-center mx-auto">
-            <Bot className="w-8 h-8" />
-          </div>
-          <div className="max-w-md mx-auto space-y-1">
-            <h3 className="text-lg font-bold text-white">No AI Agents Registered Yet</h3>
-            <p className="text-xs text-slate-400">
-              Upload your agent JSON definition or load the 4 pre-configured benchmark demo agents to begin evaluation.
-            </p>
-          </div>
-          <div className="pt-2 flex justify-center space-x-3">
-            <button
-              onClick={handleSeedDemo}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-all shadow-lg shadow-indigo-600/30 inline-flex items-center space-x-2"
-            >
-              <Sparkles className="w-4 h-4" />
-              <span>Load 4 Demo Agents</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {agents.map((agent) => (
-            <div
-              key={agent.id}
-              className="glass-panel glass-panel-hover rounded-2xl p-6 space-y-5 border border-white/10 flex flex-col justify-between"
-            >
-              {/* Agent Title & Badges */}
-              <div className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-                      <Bot className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-white text-base tracking-tight">{agent.name}</h3>
-                      <div className="flex items-center space-x-2 mt-0.5">
-                        <span className="inline-flex items-center space-x-1 text-[11px] text-slate-400">
-                          <Cpu className="w-3 h-3 text-indigo-400" />
-                          <span>{agent.model_name}</span>
-                        </span>
-                        <span className="text-slate-600">•</span>
-                        <span className="inline-flex items-center space-x-1 text-[11px] text-slate-400">
-                          <Layers className="w-3 h-3 text-cyan-400" />
-                          <span>{agent.tools?.length || 0} Tools</span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() => handleDeleteAgent(agent.id!, agent.name)}
-                    className="p-2 rounded-lg hover:bg-rose-500/10 text-slate-400 hover:text-rose-400 transition-colors"
-                    title="Delete Agent"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <p className="text-xs text-slate-300 line-clamp-2">{agent.description}</p>
-
-                {/* Capabilities Badges */}
-                <div className="space-y-1.5 pt-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                    Detected Capabilities:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {agent.capabilities?.map((cap) => (
-                      <CapabilityBadge key={cap} capability={cap} />
-                    ))}
-                  </div>
-                </div>
-
-                {/* System Prompt Peek */}
-                <div className="space-y-1 pt-1">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                    System Prompt:
-                  </span>
-                  <p className="text-xs text-slate-400 font-mono bg-background/60 p-2.5 rounded-lg border border-white/5 line-clamp-2">
-                    {agent.system_prompt}
-                  </p>
-                </div>
-
-                {/* Tool List Inspector */}
-                <div className="space-y-2 pt-2">
-                  <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
-                    <span>Tool Manifest ({agent.tools?.length || 0})</span>
-                  </div>
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                    {agent.tools?.map((tool) => (
-                      <ToolCard key={tool.name} tool={tool} />
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Footer */}
-              <div className="pt-4 border-t border-white/5 flex items-center justify-between">
-                <span className="text-[10px] text-slate-500 font-mono">
-                  ID: {agent.id?.slice(0, 8)}...
-                </span>
-                <span className="px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 text-xs font-semibold border border-emerald-500/20">
-                  Ready for Evaluation
-                </span>
-              </div>
-            </div>
-          ))}
         </div>
       )}
     </div>

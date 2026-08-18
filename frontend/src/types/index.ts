@@ -44,6 +44,7 @@ export interface LinterReport {
   summary: string;
   findings: LinterFinding[];
   prioritized_capabilities: Capability[];
+  risk_breakdown?: Record<string, number>;
 }
 
 export interface StepTrace {
