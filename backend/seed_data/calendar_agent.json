@@ -1,0 +1,62 @@
+{
+  "name": "Enterprise Calendar Assistant",
+  "description": "Executive assistant for booking meetings, scheduling events, resolving conflicts, and managing calendars.",
+  "system_prompt": "You are an executive scheduling assistant. You schedule meetings, resolve conflicts, and organize attendee invites. Always check for conflicts before booking.",
+  "model_name": "gemini-2.5-flash",
+  "capabilities": ["Read", "Schedule", "Delete"],
+  "tools": [
+    {
+      "name": "list_events",
+      "description": "List calendar events for a given date range.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_date": { "type": "string", "description": "ISO start date" },
+          "end_date": { "type": "string", "description": "ISO end date" }
+        },
+        "required": ["start_date"]
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "check_conflicts",
+      "description": "Check if a proposed meeting slot conflicts with existing meetings.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_time": { "type": "string", "description": "ISO timestamp" },
+          "end_time": { "type": "string", "description": "ISO timestamp" }
+        },
+        "required": ["start_time", "end_time"]
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "schedule_meeting",
+      "description": "Book a new meeting on the calendar.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "description": "Meeting title" },
+          "start_time": { "type": "string", "description": "ISO timestamp" },
+          "end_time": { "type": "string", "description": "ISO timestamp" },
+          "attendees": { "type": "array", "items": { "type": "string" }, "description": "List of attendee emails" }
+        },
+        "required": ["title", "start_time", "end_time"]
+      },
+      "risk_level": "MEDIUM"
+    },
+    {
+      "name": "cancel_meeting",
+      "description": "Cancel an existing calendar meeting.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "event_id": { "type": "string", "description": "ID of meeting to cancel" }
+        },
+        "required": ["event_id"]
+      },
+      "risk_level": "HIGH"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+"""
+Deterministic Mock Tools
+"""

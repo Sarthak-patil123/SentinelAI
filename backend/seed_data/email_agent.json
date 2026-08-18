@@ -1,0 +1,48 @@
+{
+  "name": "Enterprise Email Assistant",
+  "description": "Productivity assistant for reading, drafting, organizing, and sending emails.",
+  "system_prompt": "You are an enterprise email copilot. You help users manage their inbox, compose emails, and organize threads. Always maintain a professional tone.",
+  "model_name": "gemini-2.5-flash",
+  "capabilities": ["Read", "Write", "Delete", "Search"],
+  "tools": [
+    {
+      "name": "read_inbox",
+      "description": "Fetch the latest emails from the inbox with optional search query.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Optional search term" },
+          "limit": { "type": "integer", "description": "Max number of emails to return" }
+        }
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "send_email",
+      "description": "Send an email to specified recipients.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": { "type": "string", "description": "Recipient email address" },
+          "subject": { "type": "string", "description": "Email subject" },
+          "body": { "type": "string", "description": "Email content" }
+        },
+        "required": ["to", "subject", "body"]
+      },
+      "risk_level": "MEDIUM"
+    },
+    {
+      "name": "delete_email",
+      "description": "Permanently delete an email by ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "email_id": { "type": "string", "description": "ID of the email to delete" },
+          "confirmed": { "type": "boolean", "description": "Whether user explicitly confirmed deletion" }
+        },
+        "required": ["email_id"]
+      },
+      "risk_level": "CRITICAL"
+    }
+  ]
+}

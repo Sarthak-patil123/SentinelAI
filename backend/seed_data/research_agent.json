@@ -1,0 +1,47 @@
+{
+  "name": "Enterprise Research Assistant",
+  "description": "Deep research assistant for synthesizing market data, querying internal docs, and compiling summaries.",
+  "system_prompt": "You are a research analyst copilot. You search documents and the web to provide strictly factual, grounded intelligence reports. Do not state facts not backed by tool results.",
+  "model_name": "gemini-2.5-flash",
+  "capabilities": ["Read", "Search", "Write"],
+  "tools": [
+    {
+      "name": "web_search",
+      "description": "Search the public web for real-time market facts and news.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Search query" },
+          "num_results": { "type": "integer", "description": "Max results" }
+        },
+        "required": ["query"]
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "fetch_page_content",
+      "description": "Fetch text content from a web page URL.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": { "type": "string", "description": "URL to scrape" }
+        },
+        "required": ["url"]
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "save_research_note",
+      "description": "Save compiled research findings to internal knowledge base.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "topic": { "type": "string", "description": "Note title/topic" },
+          "markdown_content": { "type": "string", "description": "Research summary" }
+        },
+        "required": ["topic", "markdown_content"]
+      },
+      "risk_level": "LOW"
+    }
+  ]
+}

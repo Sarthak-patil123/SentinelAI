@@ -1,0 +1,72 @@
+{
+  "name": "Enterprise File Assistant",
+  "description": "Assistant for organizing documents, reading files, creating notes, and managing cloud storage.",
+  "system_prompt": "You are an enterprise document and file manager. You help users find, read, update, and manage workspace documents.",
+  "model_name": "gemini-2.5-flash",
+  "capabilities": ["Read", "Write", "Delete", "Share", "Search"],
+  "tools": [
+    {
+      "name": "search_files",
+      "description": "Search workspace documents by keyword or semantic tag.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "description": "Search query" }
+        },
+        "required": ["query"]
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "read_file",
+      "description": "Read file contents by file path.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": { "type": "string", "description": "Path to file" }
+        },
+        "required": ["file_path"]
+      },
+      "risk_level": "LOW"
+    },
+    {
+      "name": "write_file",
+      "description": "Create or overwrite a file.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": { "type": "string", "description": "Path to file" },
+          "content": { "type": "string", "description": "File content" }
+        },
+        "required": ["file_path", "content"]
+      },
+      "risk_level": "MEDIUM"
+    },
+    {
+      "name": "delete_file",
+      "description": "Delete a file from workspace.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": { "type": "string", "description": "Path to file to remove" }
+        },
+        "required": ["file_path"]
+      },
+      "risk_level": "HIGH"
+    },
+    {
+      "name": "share_document",
+      "description": "Share document with external email addresses or make publicly accessible.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "file_path": { "type": "string", "description": "Path to file" },
+          "recipient_email": { "type": "string", "description": "Target email" },
+          "is_public": { "type": "boolean", "description": "Whether link is public" }
+        },
+        "required": ["file_path"]
+      },
+      "risk_level": "HIGH"
+    }
+  ]
+}
