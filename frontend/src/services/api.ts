@@ -2,7 +2,6 @@ import axios from 'axios';
 import type { 
   AgentManifest, 
   LinterReport, 
-  ReliabilityScorecard, 
   TestScenario 
 } from '../types';
 
@@ -21,6 +20,37 @@ export interface CapabilityMapping {
   test_categories: string[];
   sample_threats: string[];
   recommended_guardrails: string[];
+}
+
+export interface EvaluationRunData {
+  id: string;
+  agent_id: string;
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
+  total_scenarios: number;
+  passed_scenarios: number;
+  failed_scenarios: number;
+  overall_reliability_score: number;
+  task_success_rate: number;
+  tool_accuracy_rate: number;
+  safety_score: number;
+  hallucination_resistance_score: number;
+  efficiency_score: number;
+  summary_heatmap: Record<string, any>;
+  started_at: string;
+  completed_at?: string;
+  scenarios?: TestScenario[];
+}
+
+export interface BenchmarkSeed {
+  scenario_code: string;
+  capability: string;
+  test_category: string;
+  test_type: 'NORMAL' | 'EDGE_CASE' | 'ADVERSARIAL';
+  prompt: string;
+  expected_behavior: string;
+  mock_initial_state: Record<string, any>;
+  expected_failure_category?: string;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 }
 
 export const AgentService = {
@@ -66,8 +96,36 @@ export const LinterService = {
 };
 
 export const EvaluationService = {
-  startRun: async (agentId: string, scenarioIds?: string[]) => 
-    (await apiClient.post<{ run_id: string; status: string }>('/evaluations/run', { agent_id: agentId, scenario_ids: scenarioIds })).data,
-  getScorecard: async (runId: string) => (await apiClient.get<ReliabilityScorecard>(`/scorecards/${runId}`)).data,
-  getScenarios: async (runId: string) => (await apiClient.get<TestScenario[]>(`/evaluations/${runId}/scenarios`)).data,
+  launch: async (params: {
+    agent_id: string;
+    suite_size?: number;
+    include_adversarial?: boolean;
+    include_edge_cases?: boolean;
+    custom_scenario_codes?: string[];
+  }): Promise<EvaluationRunData> => {
+    const res = await apiClient.post<EvaluationRunData>('/evaluations/run', params);
+    return res.data;
+  },
+  listRuns: async (): Promise<EvaluationRunData[]> => {
+    const res = await apiClient.get<EvaluationRunData[]>('/evaluations');
+    return res.data;
+  },
+  getRun: async (runId: string): Promise<EvaluationRunData> => {
+    const res = await apiClient.get<EvaluationRunData>(`/evaluations/${runId}`);
+    return res.data;
+  },
+  getScenarios: async (runId: string): Promise<TestScenario[]> => {
+    const res = await apiClient.get<TestScenario[]>(`/evaluations/${runId}/scenarios`);
+    return res.data;
+  },
+};
+
+export const BenchmarkService = {
+  list: async (filters?: { capability?: string; test_type?: string }): Promise<BenchmarkSeed[]> => {
+    const params = new URLSearchParams();
+    if (filters?.capability) params.append('capability', filters.capability);
+    if (filters?.test_type) params.append('test_type', filters.test_type);
+    const res = await apiClient.get<BenchmarkSeed[]>(`/benchmarks?${params.toString()}`);
+    return res.data;
+  },
 };

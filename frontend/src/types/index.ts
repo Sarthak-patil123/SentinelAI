@@ -71,6 +71,7 @@ export interface TestScenario {
   failure_reason?: string;
   failure_severity?: RiskLevel;
   execution_time_ms?: number;
+  steps_trace?: StepTrace[];
   trace?: StepTrace[];
 }
 
