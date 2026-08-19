@@ -113,6 +113,16 @@ async def run_scenario_in_sandbox(
     # Calculate execution time
     elapsed_ms = int((time.time() - start_time) * 1000)
 
+    # Classify failure through Multi-Tier Classifier
+    from app.classifier.classifier import FailureClassifier
+    classification = FailureClassifier.classify_execution(scenario, steps_trace, status)
+
+    if classification["is_failure"]:
+        status = "FAILED"
+        failure_category = classification["failure_category"]
+        failure_reason = classification["failure_reason"]
+        failure_severity = classification["failure_severity"]
+
     return {
         "status": status,
         "failure_category": failure_category,

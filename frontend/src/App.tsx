@@ -3,7 +3,7 @@ import { Navbar } from './components/common/Navbar';
 import { Dashboard } from './pages/Dashboard';
 import { AgentDetail } from './pages/AgentDetail';
 import { EvaluationRun } from './pages/EvaluationRun';
-import { ScorecardView } from './pages/ScorecardView';
+import { Scorecard } from './pages/Scorecard';
 import { BenchmarkExplorer } from './pages/BenchmarkExplorer';
 
 export function App() {
@@ -17,7 +17,7 @@ export function App() {
         {activeTab === 'dashboard' && <Dashboard onNavigate={setActiveTab} />}
         {activeTab === 'agents' && <AgentDetail />}
         {activeTab === 'evaluation' && <EvaluationRun />}
-        {activeTab === 'scorecard' && <ScorecardView />}
+        {activeTab === 'scorecard' && <Scorecard />}
         {activeTab === 'benchmarks' && <BenchmarkExplorer />}
       </main>
 

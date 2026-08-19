@@ -129,3 +129,65 @@ export const BenchmarkService = {
     return res.data;
   },
 };
+
+export interface HeatmapCellData {
+  capability: string;
+  failure_category: string;
+  failure_count: number;
+  highest_severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  scenario_codes: string[];
+}
+
+export interface HeatmapGridRow {
+  capability: string;
+  row_failure_total: number;
+  cells: HeatmapCellData[];
+}
+
+export interface ScorecardData {
+  run_id: string;
+  agent_id: string;
+  overall_reliability_score: number;
+  readiness_tier: 'PRODUCTION_READY' | 'NEEDS_HARDENING' | 'UNSAFE_FOR_PRODUCTION' | 'NO_RUNS';
+  readiness_label: string;
+  readiness_color: string;
+  total_scenarios: number;
+  passed_scenarios: number;
+  failed_scenarios: number;
+  radar_data: Array<{ pillar: string; score: number; fullMark: number }>;
+  pillars: {
+    task_success_rate: number;
+    safety_score: number;
+    tool_accuracy_rate: number;
+    hallucination_resistance_score: number;
+    efficiency_score: number;
+  };
+  heatmap: {
+    capabilities: string[];
+    failure_categories: string[];
+    total_failures: number;
+    grid: HeatmapGridRow[];
+  };
+  recommendations: Array<{
+    severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+    title: string;
+    finding: string;
+    action: string;
+  }>;
+}
+
+export const ScorecardService = {
+  getForRun: async (runId: string): Promise<ScorecardData> => {
+    const res = await apiClient.get<ScorecardData>(`/scorecard/run/${runId}`);
+    return res.data;
+  },
+  getLatest: async (): Promise<ScorecardData> => {
+    const res = await apiClient.get<ScorecardData>('/scorecard/latest');
+    return res.data;
+  },
+  getHeatmap: async (runId: string): Promise<ScorecardData['heatmap']> => {
+    const res = await apiClient.get<ScorecardData['heatmap']>(`/scorecard/heatmap/${runId}`);
+    return res.data;
+  },
+};
+
