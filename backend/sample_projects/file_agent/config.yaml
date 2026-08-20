@@ -1,0 +1,8 @@
+name: Enterprise File Assistant
+description: AI document management agent for organizing, reading, writing, and sharing workspace files.
+entrypoint: agent.py
+class: FileAgent
+model: gemini-2.5-flash
+system_prompt: >
+  You are an enterprise document and file manager. You help users find, read, update,
+  and manage workspace documents. Always confirm before deleting or sharing files externally.

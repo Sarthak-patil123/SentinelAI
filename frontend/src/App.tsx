@@ -10,10 +10,10 @@ export function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col font-sans antialiased">
       <Navbar activeTab={activeTab} onTabChange={setActiveTab} />
       
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'dashboard' && <Dashboard onNavigate={setActiveTab} />}
         {activeTab === 'agents' && <AgentDetail />}
         {activeTab === 'evaluation' && <EvaluationRun />}
@@ -21,8 +21,11 @@ export function App() {
         {activeTab === 'benchmarks' && <BenchmarkExplorer />}
       </main>
 
-      <footer className="border-t border-white/5 py-4 px-6 text-center text-xs text-slate-500">
-        <p>SentinelAI Engine • Problem Statement 4 Hackathon Prototype • Zero-Blast-Radius AI Agent Evaluation</p>
+      <footer className="border-t border-slate-200 bg-white py-5 px-6 text-center text-xs text-slate-500 shadow-xs">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <p className="font-medium text-slate-600">SentinelAI • Enterprise AI Agent Reliability Engine</p>
+          <p className="text-slate-400">Deterministic Contracts • Dynamic Sandboxing • Blast Radius Hardening</p>
+        </div>
       </footer>
     </div>
   );

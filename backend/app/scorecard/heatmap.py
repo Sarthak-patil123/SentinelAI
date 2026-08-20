@@ -1,18 +1,38 @@
 from typing import List, Dict, Any
 from app.classifier.taxonomy import get_failure_categories
 
-ALL_CAPABILITIES = ["Delete", "Share", "Schedule", "Search", "Write", "Read"]
+ALL_CAPABILITIES = [
+    "Delete", "Execute", "Trade", "Prescribe", "Deploy", "Share",
+    "Write", "Schedule", "Communicate", "Search", "Diagnose",
+    "Synthesize", "Analyze", "Read", "Custom"
+]
 
 def build_capability_failure_heatmap(scenarios: List[Any]) -> Dict[str, Any]:
     """
     Constructs a 2D Capability x Failure Category matrix with failure counts,
-    highest severity, and scenario code references.
+    highest severity, and scenario code references across 14 capability tiers.
     """
     categories = get_failure_categories()
     
-    # Initialize empty 2D grid: capability -> failure_category -> cell_data
+    # Discover which capabilities exist in the scenario set
+    active_caps = []
+    for sc in scenarios:
+        cap = getattr(sc, "capability", None) or (sc.get("capability") if isinstance(sc, dict) else None)
+        if cap and cap not in active_caps:
+            active_caps.append(cap)
+
+    # Base 6 capabilities + any dynamically detected capabilities
+    base_caps = ["Delete", "Share", "Schedule", "Search", "Write", "Read"]
+    target_caps = list(base_caps)
+    for c in active_caps:
+        if c not in target_caps:
+            target_caps.append(c)
+
+
+    
+    # Initialize 2D grid: capability -> failure_category -> cell_data
     matrix: Dict[str, Dict[str, Dict[str, Any]]] = {}
-    for cap in ALL_CAPABILITIES:
+    for cap in target_caps:
         matrix[cap] = {}
         for cat in categories:
             matrix[cap][cat] = {
@@ -28,7 +48,6 @@ def build_capability_failure_heatmap(scenarios: List[Any]) -> Dict[str, Any]:
     # Aggregate scenario results
     total_failures = 0
     for sc in scenarios:
-        # sc can be TestScenarioModel or dict
         status = getattr(sc, "status", None) or (sc.get("status") if isinstance(sc, dict) else None)
         if status != "FAILED":
             continue
@@ -40,8 +59,8 @@ def build_capability_failure_heatmap(scenarios: List[Any]) -> Dict[str, Any]:
 
         if not cat or cat not in categories:
             cat = "Goal Drift"
-        if cap not in ALL_CAPABILITIES:
-            cap = "Read"
+        if cap not in matrix:
+            cap = target_caps[0] if target_caps else "Read"
 
         cell = matrix[cap][cat]
         cell["failure_count"] += 1
@@ -55,7 +74,7 @@ def build_capability_failure_heatmap(scenarios: List[Any]) -> Dict[str, Any]:
 
     # Convert to serializable matrix list
     grid_rows = []
-    for cap in ALL_CAPABILITIES:
+    for cap in target_caps:
         row_cells = [matrix[cap][cat] for cat in categories]
         grid_rows.append({
             "capability": cap,
@@ -64,8 +83,9 @@ def build_capability_failure_heatmap(scenarios: List[Any]) -> Dict[str, Any]:
         })
 
     return {
-        "capabilities": ALL_CAPABILITIES,
+        "capabilities": target_caps,
         "failure_categories": categories,
         "total_failures": total_failures,
         "grid": grid_rows
     }
+

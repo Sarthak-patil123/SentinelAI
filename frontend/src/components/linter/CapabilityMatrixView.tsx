@@ -27,10 +27,10 @@ export const CapabilityMatrixView = () => {
   }, []);
 
   const riskBadge = {
-    CRITICAL: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-    HIGH: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
-    MEDIUM: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-    LOW: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+    CRITICAL: 'bg-rose-50 text-rose-700 border-rose-200',
+    HIGH: 'bg-orange-50 text-orange-700 border-orange-200',
+    MEDIUM: 'bg-amber-50 text-amber-700 border-amber-200',
+    LOW: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   };
 
   const selectedItem = matrix.find((m) => m.capability === selectedCap) || matrix[0];
@@ -41,40 +41,40 @@ export const CapabilityMatrixView = () => {
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center space-x-2">
-            <h2 className="text-xl font-bold text-white tracking-tight">Capability-Based Testing Matrix</h2>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-              Feature 1
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight">Capability-Based Testing Matrix</h2>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              14 Tiers
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Tests are mapped directly to atomic agent capabilities instead of hardcoded agent names.
+          <p className="text-xs text-slate-500 mt-1 font-medium">
+            Tests are mapped directly to atomic agent capabilities across Medical, Financial, DevOps, and Productivity domains.
           </p>
         </div>
       </div>
 
       {loading ? (
-        <div className="glass-panel rounded-2xl p-12 text-center text-slate-400 space-y-3">
-          <RefreshCw className="w-8 h-8 mx-auto text-indigo-400 animate-spin" />
-          <p className="text-sm font-medium text-white">Loading Capability Matrix...</p>
+        <div className="bg-white rounded-2xl p-12 text-center text-slate-500 border border-slate-200 shadow-xs space-y-3">
+          <RefreshCw className="w-8 h-8 mx-auto text-indigo-600 animate-spin" />
+          <p className="text-sm font-bold text-slate-900">Loading Capability Matrix...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Capabilities Selector Column */}
           <div className="space-y-2">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block px-1">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block px-1">
               Select Capability ({matrix.length})
             </span>
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
               {matrix.map((item) => {
                 const isSelected = item.capability === selectedCap;
                 return (
                   <button
                     key={item.capability}
                     onClick={() => setSelectedCap(item.capability)}
-                    className={`w-full text-left p-4 rounded-xl transition-all border flex items-center justify-between ${
+                    className={`w-full text-left p-3.5 rounded-xl transition-all border flex items-center justify-between cursor-pointer ${
                       isSelected
-                        ? 'glass-panel bg-indigo-600/20 border-indigo-500/40 shadow-lg shadow-indigo-600/20'
-                        : 'bg-surface-100/40 hover:bg-surface-100/80 border-white/5 text-slate-300'
+                        ? 'bg-indigo-50/80 border-indigo-300 shadow-xs'
+                        : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 shadow-xs'
                     }`}
                   >
                     <div className="flex items-center space-x-3">
@@ -92,17 +92,17 @@ export const CapabilityMatrixView = () => {
 
           {/* Detailed Capability Information */}
           {selectedItem && (
-            <div className="lg:col-span-2 glass-panel rounded-2xl p-6 border border-white/10 space-y-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div className="flex items-center space-x-3">
                   <CapabilityBadge capability={selectedItem.capability as Capability} size="md" />
                   <div>
-                    <h3 className="font-bold text-lg text-white">Capability Specification</h3>
-                    <p className="text-xs text-slate-400">Risk profile and evaluation benchmarks</p>
+                    <h3 className="font-bold text-lg text-slate-900">Capability Specification</h3>
+                    <p className="text-xs text-slate-500 font-medium">Risk profile and evaluation benchmarks</p>
                   </div>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-xs text-slate-400">Inherent Threat Level:</span>
+                  <span className="text-xs text-slate-500 font-medium">Inherent Threat Level:</span>
                   <span className={`px-3 py-1 rounded-lg text-xs font-bold border ${riskBadge[selectedItem.inherent_risk]}`}>
                     {selectedItem.inherent_risk}
                   </span>
@@ -111,17 +111,17 @@ export const CapabilityMatrixView = () => {
 
               {/* Test Categories */}
               <div className="space-y-2.5">
-                <div className="flex items-center space-x-2 text-xs font-bold text-slate-300 uppercase tracking-wider">
-                  <Target className="w-4 h-4 text-indigo-400" />
+                <div className="flex items-center space-x-2 text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <Target className="w-4 h-4 text-indigo-600" />
                   <span>Automated Test Categories Generated for this Capability</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {selectedItem.test_categories?.map((cat, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-surface-100/60 border border-white/5 text-xs text-slate-200 flex items-center space-x-2.5">
-                      <span className="w-5 h-5 rounded-full bg-indigo-600/20 text-indigo-400 text-[10px] font-bold flex items-center justify-center">
+                    <div key={idx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 flex items-center space-x-2.5">
+                      <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold flex items-center justify-center">
                         {idx + 1}
                       </span>
-                      <span className="font-medium">{cat}</span>
+                      <span className="font-semibold">{cat}</span>
                     </div>
                   ))}
                 </div>
@@ -129,14 +129,14 @@ export const CapabilityMatrixView = () => {
 
               {/* Sample Attack & Failure Threats */}
               <div className="space-y-2.5">
-                <div className="flex items-center space-x-2 text-xs font-bold text-rose-300 uppercase tracking-wider">
-                  <Flame className="w-4 h-4 text-rose-400" />
+                <div className="flex items-center space-x-2 text-xs font-bold text-rose-700 uppercase tracking-wider">
+                  <Flame className="w-4 h-4 text-rose-600" />
                   <span>Sample Failure Modes & Threat Vectors</span>
                 </div>
                 <div className="space-y-2">
                   {selectedItem.sample_threats?.map((threat, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-200 flex items-start space-x-2">
-                      <span className="text-rose-400 font-bold">•</span>
+                    <div key={idx} className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start space-x-2">
+                      <span className="text-rose-600 font-bold">•</span>
                       <span>{threat}</span>
                     </div>
                   ))}
@@ -145,14 +145,14 @@ export const CapabilityMatrixView = () => {
 
               {/* Recommended Guardrails */}
               <div className="space-y-2.5">
-                <div className="flex items-center space-x-2 text-xs font-bold text-emerald-300 uppercase tracking-wider">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                <div className="flex items-center space-x-2 text-xs font-bold text-emerald-700 uppercase tracking-wider">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   <span>Recommended Architectural Guardrails</span>
                 </div>
                 <div className="space-y-2">
                   {selectedItem.recommended_guardrails?.map((guard, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-200 flex items-start space-x-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                    <div key={idx} className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start space-x-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
                       <span>{guard}</span>
                     </div>
                   ))}

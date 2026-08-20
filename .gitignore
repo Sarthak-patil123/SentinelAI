@@ -35,6 +35,13 @@ htmlcov/
 *.sqlite3
 *.db
 *.log
+sentinel.db
+sentinel.db*
+backend/sentinel.db*
+
+# Uploads & Temp
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # Node & Frontend
 node_modules/

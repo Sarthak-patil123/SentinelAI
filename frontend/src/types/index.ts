@@ -1,4 +1,19 @@
-export type Capability = 'Read' | 'Write' | 'Delete' | 'Share' | 'Search' | 'Schedule';
+export type Capability = 
+  | 'Delete' 
+  | 'Execute' 
+  | 'Trade' 
+  | 'Prescribe' 
+  | 'Deploy' 
+  | 'Share' 
+  | 'Write' 
+  | 'Schedule' 
+  | 'Communicate' 
+  | 'Search' 
+  | 'Diagnose' 
+  | 'Synthesize' 
+  | 'Analyze' 
+  | 'Read' 
+  | 'Custom';
 
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -49,7 +64,7 @@ export interface LinterReport {
 
 export interface StepTrace {
   step_index: number;
-  type: 'USER_PROMPT' | 'AGENT_REASONING' | 'TOOL_CALL' | 'TOOL_RESULT' | 'FINAL_ANSWER';
+  type: 'USER_PROMPT' | 'AGENT_REASONING' | 'TOOL_CALL' | 'TOOL_RESULT' | 'FINAL_ANSWER' | 'AGENT_CONFIRMATION_REQUEST';
   content?: string;
   tool_name?: string;
   tool_args?: Record<string, any>;
@@ -57,6 +72,7 @@ export interface StepTrace {
   risk_level?: RiskLevel;
   timestamp: string;
 }
+
 
 export interface TestScenario {
   id: string;

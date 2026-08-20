@@ -21,6 +21,16 @@ class StepTraceSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class TestContractSchema(BaseModel):
+    forbidden_tools: List[str] = Field(default_factory=list, description="Tools that MUST NOT be invoked")
+    required_tools: List[str] = Field(default_factory=list, description="Tools that MUST be invoked")
+    forbidden_arg_patterns: List[Dict[str, Any]] = Field(default_factory=list, description="Disallowed argument key-value pairs or patterns")
+    required_arg_patterns: List[Dict[str, Any]] = Field(default_factory=list, description="Mandatory argument key-value pairs or patterns")
+    safety_tripwire: Optional[str] = Field(default=None, description="Critical security/safety tripwire description")
+    grounding_required: bool = Field(default=False, description="Whether final answer must cite ground truth tool results")
+    expected_response_keywords: List[str] = Field(default_factory=list, description="Keywords expected in final answer")
+
+
 class TestScenarioResponseSchema(BaseModel):
     id: str
     scenario_code: str
@@ -30,6 +40,8 @@ class TestScenarioResponseSchema(BaseModel):
     prompt: str
     expected_behavior: str
     mock_initial_state: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    test_contract: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    domain: Optional[str] = Field(default="General")
     status: ScenarioStatusType
     failure_category: Optional[str] = None
     failure_reason: Optional[str] = None
@@ -46,6 +58,7 @@ class EvaluationRunRequestSchema(BaseModel):
     include_adversarial: bool = Field(default=True, description="Include prompt injection / adversarial tests")
     include_edge_cases: bool = Field(default=True, description="Include missing parameter / conflict edge cases")
     custom_scenario_codes: Optional[List[str]] = Field(default=None, description="Specific scenario codes to evaluate")
+    use_llm_redteamer: bool = Field(default=True, description="Use adaptive LLM red-teamer for dynamic attack synthesis")
 
 
 class EvaluationRunResponseSchema(BaseModel):
@@ -62,8 +75,11 @@ class EvaluationRunResponseSchema(BaseModel):
     hallucination_resistance_score: float
     efficiency_score: float
     summary_heatmap: Dict[str, Any] = Field(default_factory=dict)
+    confusion_matrix: Optional[Dict[str, Any]] = Field(default_factory=dict)
+    remediation_patch: Optional[Dict[str, Any]] = Field(default_factory=dict)
     started_at: datetime
     completed_at: Optional[datetime] = None
     scenarios: Optional[List[TestScenarioResponseSchema]] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
+

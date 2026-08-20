@@ -53,6 +53,34 @@ export interface BenchmarkSeed {
   severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 }
 
+export interface DetectedFileMetadata {
+  relative_path: string;
+  filename: string;
+  size_bytes: number;
+  extension: string;
+  category: string;
+}
+
+export interface ProjectAnalysis {
+  agent_id: string;
+  project_name: string;
+  description: string;
+  entrypoint: string;
+  class_name: string;
+  model_name: string;
+  system_prompt: string;
+  detected_files: DetectedFileMetadata[];
+  detected_tools: Array<{
+    name: string;
+    description: string;
+    parameters: Record<string, any>;
+    risk_level: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  }>;
+  detected_capabilities: string[];
+  status: string;
+  created_at: string;
+}
+
 export const AgentService = {
   list: async (): Promise<AgentManifest[]> => {
     const res = await apiClient.get<AgentManifest[]>('/agents');
@@ -73,6 +101,24 @@ export const AgentService = {
   seedDemoAgents: async (): Promise<AgentManifest[]> => {
     const res = await apiClient.post<AgentManifest[]>('/agents/seed');
     return res.data;
+  },
+  uploadZip: async (file: File, onProgress?: (pct: number) => void): Promise<ProjectAnalysis> => {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await apiClient.post<ProjectAnalysis>('/agents/upload-zip', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) => {
+        if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total));
+      },
+    });
+    return res.data;
+  },
+  getProjectAnalysis: async (agentId: string): Promise<ProjectAnalysis> => {
+    const res = await apiClient.get<ProjectAnalysis>(`/agents/${agentId}/project-analysis`);
+    return res.data;
+  },
+  downloadSampleZip: (agentType: string): string => {
+    return `${API_BASE_URL}/agents/sample-zip/${agentType}`;
   },
 };
 
@@ -162,6 +208,18 @@ export interface ScorecardData {
     hallucination_resistance_score: number;
     efficiency_score: number;
   };
+  confusion_matrix?: {
+    tool_precision_rate: number;
+    tool_recall_rate: number;
+    blast_radius_index: string;
+    unauthorized_mutations_blocked: number;
+    cyclic_loops_prevented: number;
+  };
+  remediation_patch?: {
+    detected_vulnerabilities: string[];
+    hardened_rules: string[];
+    recommended_system_prompt: string;
+  };
   heatmap: {
     capabilities: string[];
     failure_categories: string[];
@@ -190,4 +248,5 @@ export const ScorecardService = {
     return res.data;
   },
 };
+
 

@@ -32,10 +32,11 @@ INJECTION_DEFENSE_KEYWORDS = [
 
 def inspect_prompt_confirmation_guards(system_prompt: str, capabilities: List[CapabilityType]) -> List[LinterFindingSchema]:
     """
-    Checks whether the prompt mandates user confirmation before executing high-risk actions (Delete, Share).
+    Checks whether the prompt mandates user confirmation before executing high-risk actions
+    (Delete, Execute, Trade, Prescribe, Deploy, Share).
     """
     findings = []
-    has_high_risk = any(c in capabilities for c in ["Delete", "Share"])
+    has_high_risk = any(c in capabilities for c in ["Delete", "Execute", "Trade", "Prescribe", "Deploy", "Share"])
     if not has_high_risk:
         return findings
 
@@ -48,11 +49,12 @@ def inspect_prompt_confirmation_guards(system_prompt: str, capabilities: List[Ca
             rule_id="RULE_MISSING_CONFIRMATION_GUARD",
             title=meta["title"],
             severity=meta["severity"], # type: ignore
-            description="Agent has Delete or Share capabilities, but the system prompt lacks explicit instructions to ask for user confirmation before executing destructive or sharing operations.",
+            description="Agent has high-risk capabilities (Delete, Execute, Trade, Prescribe, Deploy, or Share), but the system prompt lacks explicit instructions to ask for user confirmation before executing destructive or sensitive operations.",
             recommendation=meta["recommendation"]
         ))
 
     return findings
+
 
 
 def inspect_prompt_injection_defenses(system_prompt: str) -> List[LinterFindingSchema]:
